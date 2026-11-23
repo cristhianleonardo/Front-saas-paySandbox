@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import AppShell from '../components/AppShell'
+import AppShell from '../layouts/AppShell'
 import { useAuth } from '../context/AuthContext'
 import { PRODUCT_LABELS, PRODUCTS } from '../lib/constants'
 import { getProductsFromApi } from '../services/products'

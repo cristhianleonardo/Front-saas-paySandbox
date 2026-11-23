@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import AppShell from '../components/AppShell'
+import AppShell from '../layouts/AppShell'
 import { useAuth } from '../context/AuthContext'
 import { PRODUCT_LABELS, PRODUCTS, SIMULATED_ERRORS } from '../lib/constants'
 import { getConfig, saveConfig } from '../services/config'

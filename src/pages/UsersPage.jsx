@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import AppShell from '../components/AppShell'
-import Modal from '../components/Modal'
-import UserModal from '../components/UserModal'
+import AppShell from '../layouts/AppShell'
+import Modal from '../components/ui/Modal'
+import UserModal from '../components/users/UserModal'
 import { useAuth } from '../context/AuthContext'
 import { createUserInApi, deactivateUserInApi, getUsersFromApi } from '../services/users'
 
