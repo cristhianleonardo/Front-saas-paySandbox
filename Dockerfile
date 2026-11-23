@@ -9,11 +9,11 @@ COPY package*.json ./
 # Instalar dependencias reproducibles
 RUN npm ci
 
-# Argumento para la URL del backend al compilar
+# Declarar ARG y ENV antes de copiar el código y compilar
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
 
-# Copiar el código fuente y compilar
+# Copiar el código fuente y compilar con la variable inyectada
 COPY . .
 RUN npm run build
 

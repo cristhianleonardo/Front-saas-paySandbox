@@ -52,11 +52,9 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Build and Push Docker Image
-        env:
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build --build-arg VITE_API_URL="$VITE_API_URL" -t "$IMAGE:sha-${GITHUB_SHA}" -t "$IMAGE:latest" .
+          docker build --build-arg VITE_API_URL="${{ vars.VITE_API_URL }}" -t "$IMAGE:sha-${GITHUB_SHA}" -t "$IMAGE:latest" .
           docker push "$IMAGE:sha-${GITHUB_SHA}"
           docker push "$IMAGE:latest"
 
