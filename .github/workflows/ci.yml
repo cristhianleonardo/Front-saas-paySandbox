@@ -64,4 +64,13 @@ jobs:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
           echo "Disparando despliegue continuo en Render..."
-          curl -f -X POST "$RENDER_DEPLOY_HOOK"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$RENDER_DEPLOY_HOOK")
+          echo "Render respondió con código HTTP: $STATUS"
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ]; then
+            echo "Despliegue disparado exitosamente."
+          elif [ "$STATUS" -eq 409 ]; then
+            echo "Aviso: Render ya tiene un despliegue en curso (409 Conflict). Despliegue aceptado."
+          else
+            echo "Error inesperado al llamar al hook de Render: $STATUS"
+            exit 1
+          fi
