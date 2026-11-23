@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
 
   publish:
     name: publish
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     needs: quality
     runs-on: ubuntu-latest
     permissions:
@@ -57,3 +57,11 @@ jobs:
           docker build -t "$IMAGE:sha-${GITHUB_SHA}" -t "$IMAGE:latest" .
           docker push "$IMAGE:sha-${GITHUB_SHA}"
           docker push "$IMAGE:latest"
+
+      - name: Trigger Render Deploy (CD)
+        if: env.RENDER_DEPLOY_HOOK != ''
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          echo "Disparando despliegue continuo en Render..."
+          curl -f -X POST "$RENDER_DEPLOY_HOOK"
