@@ -23,6 +23,8 @@ function mapProduct(product) {
 
 export async function getProductsFromApi() {
   const session = getSession()
+  if (!session) throw new Error('La sesión expiró. Inicia sesión nuevamente.')
+
   const response = await fetch(`${API_BASE_URL}/api/v1/products`, {
     headers: {
       'Content-Type': 'application/json',
@@ -31,5 +33,6 @@ export async function getProductsFromApi() {
   })
   const payload = await response.json().catch(() => null)
   if (!response.ok) throw new Error(payload?.message || 'No se pudieron cargar los productos')
+  if (!Array.isArray(payload)) throw new Error('El backend devolvió una respuesta inválida')
   return payload.map(mapProduct)
 }

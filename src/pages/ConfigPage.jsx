@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import AppShell from '../layouts/AppShell'
 import { SIMULATED_ERRORS } from '../lib/constants'
 import { getConfig, saveConfig } from '../services/config'
@@ -16,6 +17,7 @@ function emptyForm() {
 }
 
 export default function ConfigPage() {
+  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const [tabs, setTabs] = useState([])
   const [users, setUsers] = useState([])
@@ -34,10 +36,12 @@ export default function ConfigPage() {
   const configLoading = productId !== undefined
     && !configLoaded
     && configLoadError?.productId !== productId
-  const error = configLoadError?.productId === productId
+  const error = productId !== undefined && configLoadError?.productId === productId
     ? configLoadError.message
-    : saveError?.productId === productId ? saveError.message : ''
-  const success = successProductId === productId
+    : productId !== undefined && saveError?.productId === productId
+      ? saveError.message
+      : ''
+  const success = productId !== undefined && successProductId === productId
 
   useEffect(() => {
     let cancelled = false
@@ -59,16 +63,18 @@ export default function ConfigPage() {
         if (!cancelled) setCatalogLoading(false)
       })
 
-    getUsersFromApi()
-      .then((list) => {
-        if (!cancelled) setUsers(list.filter((user) => user.active))
-      })
-      .catch((loadError) => {
-        if (!cancelled) setUsersError(loadError.message)
-      })
+    if (user?.role === 'admin') {
+      getUsersFromApi()
+        .then((list) => {
+          if (!cancelled) setUsers(list.filter((item) => item.active))
+        })
+        .catch((loadError) => {
+          if (!cancelled) setUsersError(loadError.message)
+        })
+    }
 
     return () => { cancelled = true }
-  }, [])
+  }, [user?.role])
 
   useEffect(() => {
     if (productId === undefined) return undefined

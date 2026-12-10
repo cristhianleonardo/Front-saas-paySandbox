@@ -23,15 +23,22 @@ FROM nginx:alpine
 # Copiar la build de Vite a la carpeta pública de Nginx
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Configuración básica para SPA (React Router)
-RUN echo 'server { \
-    listen 80; \
-    location / { \
-        root /usr/share/nginx/html; \
-        index index.html index.htm; \
-        try_files $uri $uri/ /index.html; \
-    } \
-}' > /etc/nginx/conf.d/default.conf
+# Configuración para SPA (React Router) sin cachear index.html entre despliegues
+RUN printf '%s\n' \
+    'server {' \
+    '    listen 80;' \
+    '    root /usr/share/nginx/html;' \
+    '    index index.html;' \
+    '    location = /index.html {' \
+    '        add_header Cache-Control "no-store, no-cache, must-revalidate";' \
+    '    }' \
+    '    location /assets/ {' \
+    '        try_files $uri =404;' \
+    '    }' \
+    '    location / {' \
+    '        try_files $uri $uri/ /index.html;' \
+    '    }' \
+    '}' > /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

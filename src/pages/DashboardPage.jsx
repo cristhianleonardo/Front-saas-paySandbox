@@ -14,15 +14,15 @@ export default function DashboardPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">Espacio de trabajo</p>
-          <h1>Hola, {user.name.split(' ')[0]}.</h1>
+          <h1>Hola, {(user?.name || 'Usuario').split(' ')[0]}.</h1>
           <p className="subtitle">
-            Configura los productos de pago disponibles para <strong>{company.name}</strong>.
+            Configura los productos de pago disponibles para <strong>{company?.name}</strong>.
           </p>
         </div>
       </div>
       <div className="product-grid">
         <ProductCard />
-        {user.role === 'admin' && <UsersCard />}
+        {user?.role === 'admin' && <UsersCard />}
       </div>
     </AppShell>
   )

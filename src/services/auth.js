@@ -37,5 +37,13 @@ export async function login(email, password) {
   return session
 }
 
-export function getSession() { return readStorage(SESSION_KEY, null) }
+export function getSession() {
+  const session = readStorage(SESSION_KEY, null)
+  if (!session) return null
+  if (session.expiresAt && Date.now() >= session.expiresAt) {
+    clearSession()
+    return null
+  }
+  return session
+}
 export function clearSession() { localStorage.removeItem(SESSION_KEY) }

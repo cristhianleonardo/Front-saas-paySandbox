@@ -1,10 +1,10 @@
 import { API_BASE_URL } from '../lib/constants'
 import { getSession } from './auth'
-import { seedUsers } from './mockData'
-import { readStorage } from './storage'
 
 async function request(path, options = {}) {
   const session = getSession()
+  if (!session) throw new Error('La sesión expiró. Inicia sesión nuevamente.')
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
@@ -16,11 +16,6 @@ async function request(path, options = {}) {
   const payload = await response.json().catch(() => null)
   if (!response.ok) throw new Error(payload?.message || 'No se pudo completar la operación')
   return payload
-}
-
-// Fallback mock (p. ej. pruebas locales sin API). La pantalla de config usa getUsersFromApi.
-export function getUsersByCompany(companyId) {
-  return readStorage('paysandbox-users', seedUsers).filter((user) => user.companyId === companyId)
 }
 
 function mapUser(user) {
@@ -36,6 +31,7 @@ function mapUser(user) {
 
 export async function getUsersFromApi() {
   const users = await request('/api/v1/users')
+  if (!Array.isArray(users)) throw new Error('El backend devolvió una respuesta inválida')
   return users.map(mapUser)
 }
 
