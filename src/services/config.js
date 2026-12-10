@@ -1,24 +1,74 @@
-import { defaultConfigs } from './mockData'
-import { readStorage, writeStorage } from './storage'
+import { API_BASE_URL, SIMULATED_ERRORS } from '../lib/constants'
+import { getSession } from './auth'
 
-const CONFIG_KEY = 'paysandbox-configurations'
-const MOCK_COMPANY_ID = 'company-andina'
-
-// Escenarios de configuración (montos, horarios, errores, interruptor activo)
-// siguen en mock/localStorage: el backend aún no expone API de configuraciones.
-// GET /api/v1/products solo lista productos habilitados; no guarda reglas.
-
-export function getConfig(companyId, product) {
-  const saved = readStorage(CONFIG_KEY, defaultConfigs)
-  const companyConfig = saved[companyId] || defaultConfigs[MOCK_COMPANY_ID]
-  return companyConfig?.[product] || defaultConfigs[MOCK_COMPANY_ID]['cash-in']
+const ERROR_FLAGS_BY_LABEL = {
+  'Fondos insuficientes': 'INSUFFICIENT_FUNDS',
+  'Banco rechaza operación': 'BANK_REJECTED',
+  'Monto límite superado': 'LIMIT_EXCEEDED',
+  Timeout: 'TIMEOUT',
+  'API caída': 'API_DOWN',
+  'Error de red': 'NETWORK_ERROR',
+  'Error 403': 'ERROR_403',
 }
 
-export async function saveConfig(companyId, product, config) {
-  // LIMITACIÓN CONOCIDA: este rechazo artificial permite probar el estado de error sin una API real.
-  if (config.multiple === '13') throw new Error('No se pudo guardar la configuración')
-  const saved = readStorage(CONFIG_KEY, defaultConfigs)
-  const next = { ...saved, [companyId]: { ...(saved[companyId] || {}), [product]: config } }
-  writeStorage(CONFIG_KEY, next)
-  return config
+function mapConfiguration(configuration) {
+  return {
+    maxAmount: String(configuration.max_amount),
+    dailyLimit: String(configuration.daily_limit),
+    blockedUsers: configuration.blocked_users.map(String),
+    errors: SIMULATED_ERRORS.filter((label) => configuration.errors[ERROR_FLAGS_BY_LABEL[label]]),
+  }
+}
+
+async function request(productId, options = {}) {
+  const session = getSession()
+  if (!session) throw new Error('La sesión expiró. Inicia sesión nuevamente.')
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/configurations/${productId}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `${session.tokenType} ${session.token}`,
+      ...options.headers,
+    },
+  })
+  const payload = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const error = new Error(payload?.message || 'No se pudo completar la operación')
+    error.code = payload?.code
+    throw error
+  }
+  if (payload === null) throw new Error('El backend devolvió una respuesta inválida')
+
+  return payload
+}
+
+export async function getConfig(productId) {
+  try {
+    return mapConfiguration(await request(productId))
+  } catch (error) {
+    if (error.code === 'CONFIGURATION_NOT_FOUND') {
+      return { maxAmount: '', dailyLimit: '', blockedUsers: [], errors: [] }
+    }
+    throw error
+  }
+}
+
+export async function saveConfig(productId, config) {
+  const errors = Object.fromEntries(
+    SIMULATED_ERRORS.map((label) => [ERROR_FLAGS_BY_LABEL[label], config.errors.includes(label)]),
+  )
+
+  const saved = await request(productId, {
+    method: 'PUT',
+    body: JSON.stringify({
+      max_amount: Number(config.maxAmount),
+      daily_limit: Number(config.dailyLimit),
+      blocked_users: config.blockedUsers.map(String),
+      errors,
+    }),
+  })
+
+  return mapConfiguration(saved)
 }

@@ -1,6 +1,8 @@
 # PaySandbox frontend
 
-Frontend React + Vite del sandbox B2B multi-tenant. Actualmente usa servicios mock persistidos en `localStorage`, aislados por empresa, para poder sustituirlos después por el backend FastAPI.
+Frontend React + Vite del sandbox B2B multi-tenant. Configura `VITE_API_URL` con la URL base del backend FastAPI.
+
+La pantalla de configuración consume `GET` y `PUT /api/v1/configurations/{product_id}` con el token de sesión. Muestra los productos habilitados para la empresa y guarda el monto máximo por transacción, el límite diario, los usuarios bloqueados y los errores simulados que admite actualmente el backend.
 
 ## Ejecutar
 
@@ -9,4 +11,4 @@ npm install
 npm run dev
 ```
 
-Cuando exista el backend real, configura `VITE_API_URL` en `.env` con su URL base. Las credenciales incluidas son únicamente de prueba.
+Las credenciales incluidas son únicamente de prueba.
